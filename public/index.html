@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>A4CHAND Chat V2 — Chat, Call &amp; Share</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0f2a3d">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+</head>
+<body>
+
+<!-- ============ AUTH ============ -->
+<div id="auth-screen" class="auth-screen">
+  <div class="auth-card">
+    <div class="logo"><img src="/logo.svg" class="logo-img" alt="A4CHAND logo"> A4CHAND <span class="v2-badge">V2</span></div>
+    <p class="tagline">Chat, call &amp; share — with just a username. Chat V2: live online / last seen, pending notifications &amp; call alerts.</p>
+    <div class="auth-tabs">
+      <button id="tab-login" class="auth-tab active" onclick="showAuthTab('login')">Log in</button>
+      <button id="tab-register" class="auth-tab" onclick="showAuthTab('register')">Sign up</button>
+    </div>
+    <div id="auth-error" class="error hidden"></div>
+    <form id="login-form" onsubmit="doLogin(event)">
+      <input id="login-username" placeholder="Username" autocomplete="username" required>
+      <input id="login-password" type="password" placeholder="Password" autocomplete="current-password" required>
+      <button type="submit" class="btn-primary">Log in</button>
+    </form>
+    <form id="register-form" class="hidden" onsubmit="doRegister(event)">
+      <input id="reg-username" placeholder="Choose a username (3–20 chars)" autocomplete="username" required>
+      <input id="reg-display" placeholder="Display name (optional)">
+      <input id="reg-password" type="password" placeholder="Password (min 4 chars)" autocomplete="new-password" required>
+      <button type="submit" class="btn-primary">Create account</button>
+      <p class="hint">No phone number needed — just a username &amp; password.</p>
+    </form>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="app hidden">
+  <!-- V2: notification permission banner (shown until the user allows / dismisses) -->
+  <div id="notif-banner" class="notif-banner hidden">
+    <span>🔔 <b>Notifications on karein?</b> — messages aur calls ki alerts tab bhi aayengi jab app background mein ho.</span>
+    <span class="notif-banner-btns">
+      <button class="btn-primary small" style="width:auto;margin:0" onclick="askNotifPermission()">Enable</button>
+      <button class="btn-ghost" onclick="dismissNotifBanner()">Not now</button>
+    </span>
+  </div>
+  <header class="topbar">
+    <button class="icon-btn mobile-menu-btn" title="Menu" onclick="toggleMenu(event)" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+    <div class="brand"><img src="/logo.svg" class="logo-img small" alt="A4CHAND logo"> A4CHAND Chat V2</div>
+    <div class="topbar-right">
+      <span id="me-label" class="me-label"></span>
+      <button class="icon-btn" title="New status (camera)" onclick="openStatusComposer()" aria-label="Camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+      <div class="menu-wrap">
+        <button class="icon-btn" title="Notifications" onclick="toggleNotifs(event)" id="notif-btn" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="notif-badge" class="badge notif-badge hidden">0</span></button>
+        <div id="notif-panel" class="dropdown notif-panel hidden">
+          <div class="notif-panel-head"><b>🔔 Notifications</b><button class="btn-ghost small" onclick="markAllNotifsRead()">Mark all read</button></div>
+          <div id="notif-list" class="notif-list"><p class="hint">No notifications yet.</p></div>
+        </div>
+      </div>
+      <div class="menu-wrap">
+        <button class="icon-btn" title="Menu" onclick="toggleMenu(event)" aria-label="Menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+        <div id="main-menu" class="dropdown hidden">
+          <button onclick="menuGo('panel')">🏠 Panel Dashboard</button>
+          <hr>
+          <button onclick="menuGo('newgroup')">👥 New group</button>
+          <button onclick="menuGo('newcommunity')">🏘 New community</button>
+          <button onclick="menuGo('broadcast')">📣 Broadcast lists</button>
+          <button onclick="menuGo('starred')">⭐ Starred</button>
+          <button onclick="menuGo('readall')">✅ Read all</button>
+          <button onclick="menuGo('archived')">📦 Archived chats</button>
+          <button onclick="menuGo('linked')">🔗 Link Devices — Coming Soon</button>
+          <button onclick="menuGo('theme')">🌙 Dark / Light theme</button>
+          <button onclick="menuGo('settings')">⚙️ Settings</button>
+          <button onclick="menuGo('admin')" id="menu-admin" class="hidden">🛡 Admin panel</button>
+          <hr>
+          <button onclick="menuGo('logout')">🚪 Log out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="search-row">
+        <input id="search-input" placeholder="Search chats or username… (exact)" oninput="onSearchInput()" onkeydown="if(event.key==='Enter')searchUser()">
+        <button class="add-btn" title="Add person" onclick="searchUser()">＋</button>
+      </div>
+      <div id="search-result" class="search-result hidden"></div>
+      <nav class="tabs">
+        <button class="tab active" data-tab="chats" onclick="switchTab('chats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> Chats <span id="badge-chats" class="badge hidden"></span></button>
+        <button class="tab" data-tab="updates" onclick="switchTab('updates')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/></svg> Updates</button>
+        <button class="tab" data-tab="communities" onclick="switchTab('communities')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4"/></svg> Communities</button>
+        <button class="tab" data-tab="calls" onclick="switchTab('calls')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Calls <span id="badge-calls" class="badge hidden"></span></button>
+        <button class="tab" data-tab="groups" onclick="switchTab('groups')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg> Groups</button>
+        <button class="tab" data-tab="contacts" onclick="switchTab('contacts')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Contacts</button>
+        <button class="tab hidden" data-tab="admin" id="tab-admin" onclick="switchTab('admin')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Admin</button>
+        <button class="tab" data-tab="settings" onclick="switchTab('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Settings</button>
+      </nav>
+      <div id="panel-chats" class="panel">
+        <div class="filter-chips" id="filter-chips">
+          <button class="chip active" data-filter="all" onclick="setChatFilter('all')">All</button>
+          <button class="chip" data-filter="unread" onclick="setChatFilter('unread')">Unread</button>
+          <button class="chip" data-filter="favorites" onclick="setChatFilter('favorites')">Favorites</button>
+          <button class="chip" data-filter="groups" onclick="setChatFilter('groups')">Groups</button>
+          <button class="chip chip-plus" onclick="focusSearch()" title="New chat">＋</button>
+        </div>
+        <div id="chat-list" class="list"></div>
+        <button class="fab" title="New chat" onclick="focusSearch()">＋</button>
+      </div>
+      <div id="panel-updates" class="panel hidden">
+        <button class="btn-primary small" onclick="openStatusComposer()">＋ Post status</button>
+        <h3 style="margin:6px 0 4px;font-size:13px;color:var(--muted)">My Status</h3>
+        <div id="my-status" class="list"></div>
+        <h3 style="margin:12px 0 4px;font-size:13px;color:var(--muted)">Recent updates</h3>
+        <div id="status-feed" class="list"></div>
+        <button id="status-view-more" class="btn-ghost hidden" style="width:100%;margin:6px 0" onclick="toggleStatusExpanded()">View more ↓</button>
+        <h3 style="margin:12px 0 4px;font-size:13px;color:var(--muted)">📢 Channels</h3>
+        <button id="channel-create-btn" class="btn-primary small hidden" onclick="openChannelComposer()">＋ Create channel (admin)</button>
+        <div id="channel-list" class="list"></div>
+      </div>
+      <div id="panel-groups" class="panel hidden">
+        <button class="btn-primary small" onclick="openGroupComposer()">＋ New group</button>
+        <div id="group-list" class="list"></div>
+      </div>
+      <div id="panel-communities" class="panel hidden">
+        <button class="btn-primary small" onclick="openCommunityComposer()">＋ New community</button>
+        <div id="community-list" class="list"></div>
+      </div>
+      <div id="panel-calls" class="panel hidden">
+        <h3 style="margin:4px 0 10px;font-size:15px">📞 Call history</h3>
+        <div id="call-history" class="list"></div>
+        <h3 style="margin:14px 0 10px;font-size:15px">👥 People — tap to call</h3>
+        <div id="call-users" class="list"></div>
+      </div>
+      <div id="panel-contacts" class="panel hidden"><div id="contact-list" class="list"></div></div>
+      <div id="panel-admin" class="panel hidden"><div id="admin-list" class="list"></div></div>
+      <div id="panel-settings" class="panel hidden">
+        <div class="settings-box">
+          <h3>My profile</h3>
+          <img id="settings-banner" class="banner-img" src="" alt="" style="display:none">
+          <label>Banner / cover photo <input type="file" id="banner-file" accept="image/*" onchange="uploadBanner(event)"></label>
+          <img id="settings-avatar" class="avatar-lg" src="" alt="">
+          <label>Profile photo (DP) <input type="file" id="avatar-file" accept="image/*" onchange="uploadAvatar(event)"></label>
+          <label>Display name <input id="set-display" maxlength="40"></label>
+          <label>Bio / About <input id="set-bio" maxlength="200" placeholder="Hey, I'm on A4CHAND!"></label>
+          <label>Username <input id="set-username"></label>
+          <button class="btn-primary small" onclick="saveProfile()">Save profile</button>
+          <p class="hint">Changing the username renames your whole account — chats, groups, calls and contacts move with it, and it shows in the other A4CHAND chat app too (same account).</p>
+          <h3>Change password</h3>
+          <input id="pw-old" type="password" placeholder="Current password">
+          <input id="pw-new" type="password" placeholder="New password (min 4 chars)">
+          <button class="btn-primary small" onclick="changePassword()">Change password</button>
+          <h3>Appearance — theme</h3>
+          <label class="sound-row"><input type="radio" name="theme-pick" value="light" onchange="setTheme('light')"> ☀️ Light (white)</label>
+          <label class="sound-row"><input type="radio" name="theme-pick" value="dark" onchange="setTheme('dark')"> 🌙 Dark</label>
+          <label class="sound-row"><input type="radio" name="theme-pick" value="system" onchange="setTheme('system')"> 🌓 System default (follows your phone)</label>
+          <h3>✨ A4CHAND AI</h3>
+          <p class="hint">Built-in AI assistant — message <b>A4CHAND AI</b> from your chat list. It drafts replies, writes messages, plans video edits, and gives bio/status ideas. Tap 🎙️ in the AI chat to talk to it by voice.</p>
+          <p class="hint" id="ai-status-line">Checking AI status…</p>
+          <label>Gemini API key (admin only — one shared key for all users) <input id="ai-key" type="password" placeholder="Admin pastes a free Gemini key here" autocomplete="off"></label>
+          <div class="row"><button class="btn-primary small" onclick="saveAiKey()">Save AI key</button>
+          <button class="btn-ghost" onclick="testAiKey()">Test key</button></div>
+          <p class="hint">Free key: Google AI Studio → Create API key. It is stored only on the server and never shown to anyone. Without a key, A4CHAND AI uses built-in replies.</p>
+          <div id="ai-key-msg" class="ok hidden"></div>
+          <h3>Notifications</h3>
+          <label class="sound-row"><input type="checkbox" id="notif-toggle" checked onchange="setNotifPref(this.checked)"> 🔔 Message notifications (sound + banner)</label>
+          <button class="btn-primary small" onclick="testNotification()">Test notification</button>
+          <h3>Appearance</h3>
+          <label class="sound-row"><input type="checkbox" id="dark-toggle" onchange="setDarkMode(this.checked)"> 🌙 Dark mode</label>
+          <h3>Sounds &amp; animations</h3>
+          <label class="sound-row"><input type="checkbox" id="sound-toggle" checked onchange="setSoundEnabled(this.checked)"> 🔊 Sounds on every tap</label>
+          <p class="hint">Animations play on every tap. Turn sounds off here if you want silence.</p>
+          <div id="settings-msg" class="ok hidden"></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div id="empty-state" class="empty-state">
+        <div class="empty-emoji">💬</div>
+        <h2>Welcome to A4CHAND</h2>
+        <p>Search a username above (＋) to add a person, then start chatting.<br>
+        Send text, photos, videos, view-once media, gifts — and make voice &amp; video calls.</p>
+      </div>
+
+      <div id="chat-view" class="chat-view hidden">
+        <div class="chat-header" id="chat-header">
+          <button class="icon-btn back-btn" title="Back" onclick="closeChat()" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <img id="chat-avatar" class="avatar" src="" alt="" onclick="showChatInfo()">
+          <div class="chat-title" onclick="showChatInfo()">
+            <div id="chat-name">—</div>
+            <div id="chat-sub" class="chat-sub">—</div>
+          </div>
+          <div class="chat-actions">
+            <button class="icon-btn hidden" id="ai-call-btn" title="Talk to A4CHAND AI (voice)" onclick="callAi()" aria-label="Talk to A4CHAND AI">🎙️</button>
+            <button class="icon-btn" title="Video call" onclick="startCall('video')" aria-label="Video call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></button>
+            <button class="icon-btn" title="Voice call" onclick="startCall('voice')" aria-label="Voice call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
+            <div class="menu-wrap">
+              <button class="icon-btn" title="Chat menu" onclick="toggleChatMenu(event)" aria-label="Chat menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+              <div id="chat-menu" class="dropdown hidden">
+                <button onclick="chatMenuGo('panel')">🏠 Panel Dashboard</button>
+                <hr>
+                <button onclick="chatMenuGo('info')">👤 View contact / group info</button>
+                <button onclick="chatMenuGo('star')" id="chat-menu-star">⭐ Star this chat</button>
+                <button onclick="chatMenuGo('pin')" id="chat-menu-pin">📌 Pin chat</button>
+                <button onclick="chatMenuGo('archive')">📦 Archive chat</button>
+                <button onclick="chatMenuGo('mute')" id="chat-menu-mute">🔕 Mute notifications</button>
+                <button onclick="chatMenuGo('search')">🔍 Search in chat</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- long-press selection bar (as in the screenshot) -->
+        <div class="chat-header select-bar hidden" id="select-bar">
+          <button class="icon-btn" title="Cancel" onclick="exitSelection()" aria-label="Cancel selection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <div class="chat-title"><div id="sel-count" class="sel-count">1</div></div>
+          <div class="chat-actions">
+            <button class="icon-btn" title="Reply" onclick="selReply()" aria-label="Reply"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10L4 15l5 5"/><path d="M4 15h11a5 5 0 0 1 5 5"/></svg></button>
+            <button class="icon-btn" title="Edit" id="sel-edit-btn" onclick="selEdit()" aria-label="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg></button>
+            <button class="icon-btn" title="Info" onclick="selInfo()" aria-label="Message info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg></button>
+            <button class="icon-btn" title="Delete" onclick="selDelete()" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
+            <button class="icon-btn" title="Forward" onclick="selForward()" aria-label="Forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0-5 5"/></svg></button>
+            <button class="icon-btn" title="More" onclick="selMore()" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+          </div>
+        </div>
+        <div id="messages" class="messages"></div>
+        <div id="typing-ind" class="typing-ind hidden"></div>
+        <div id="reply-preview" class="reply-preview hidden"></div>
+        <div id="ai-chips" class="ai-chips hidden"></div>
+        <div id="react-bar" class="react-bar hidden"></div>
+        <div id="voice-rec" class="voice-rec hidden">
+          <span class="rec-dot"></span><span id="voice-rec-time">0:00</span>
+          <span style="flex:1">Recording voice note…</span>
+          <button class="btn-ghost" onclick="cancelVoiceNote()">Cancel</button>
+          <button class="btn-primary small" style="width:auto;margin:0" onclick="stopVoiceNote(true)">Send ➤</button>
+        </div>
+        <div class="composer">
+          <button class="icon-btn gift-btn" title="Emoji" onclick="togglePicker('emoji-picker')" aria-label="Emoji">😀</button>
+          <button class="icon-btn gift-btn" title="Gift / emoji" onclick="togglePicker('gift-picker')" aria-label="Gift">🎁</button>
+          <input id="msg-input" placeholder="Message" autocomplete="off" onkeydown="onMsgKey(event)" oninput="onTyping()">
+          <button class="icon-btn" title="Attach" onclick="openAttachSheet()" aria-label="Attach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button class="icon-btn" title="Record video with camera" onclick="openCameraRecorder()" aria-label="Camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></button>
+          <input type="file" id="file-input" accept="image/*,video/*" class="hidden" onchange="onFilePicked(event)">
+          <button class="btn-primary mic-btn" id="mic-btn" title="Voice note — tap to record" onclick="toggleVoiceNote()" aria-label="Voice note">🎙️</button>
+          <button class="btn-primary send hidden" id="send-btn" onclick="sendText()" aria-label="Send"><svg viewBox="0 0 24 24" fill="white" width="20" height="20"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
+        </div>
+        <div id="emoji-picker" class="picker hidden"></div>
+        <div id="gift-picker" class="picker hidden"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- bottom navigation (mobile) — Chats | Updates | Communities | Calls -->
+  <nav class="bottom-nav" id="bottom-nav">
+    <button class="bn-item active" data-tab="chats" onclick="switchTab('chats')">
+      <span class="bn-icon">💬</span><span class="bn-label">Chats</span>
+      <span id="badge-chats-mobile" class="badge bn-badge hidden"></span>
+    </button>
+    <button class="bn-item" data-tab="updates" onclick="switchTab('updates')">
+      <span class="bn-icon">⦿</span><span class="bn-label">Updates</span>
+    </button>
+    <button class="bn-item" data-tab="communities" onclick="switchTab('communities')">
+      <span class="bn-icon">👥</span><span class="bn-label">Communities</span>
+    </button>
+    <button class="bn-item" data-tab="calls" onclick="switchTab('calls')">
+      <span class="bn-icon">📞</span><span class="bn-label">Calls</span>
+      <span id="badge-calls-mobile" class="badge bn-badge hidden"></span>
+    </button>
+  </nav>
+</div>
+
+<!-- ============ VIDEO SEND SHEET ============ -->
+<div id="video-sheet" class="modal hidden">
+  <div class="modal-card">
+    <h3>📤 Send video</h3>
+    <div class="sheet-preview">
+      <video id="sheet-video" controls playsinline preload="metadata"></video>
+      <img id="sheet-image" class="hidden" alt="preview">
+      <span id="sheet-duration" class="sheet-duration">0:00</span>
+    </div>
+    <input id="sheet-caption" class="sheet-caption" placeholder="Add a caption…" maxlength="500" style="margin-top:10px">
+    <div class="sheet-row" id="sheet-trim-row">
+      <label>Trim — from (sec)
+        <input type="number" id="sheet-trim-start" min="0" step="1" value="0" style="padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);width:100%">
+      </label>
+      <label>Trim — to (sec)
+        <input type="number" id="sheet-trim-end" min="0" step="1" value="0" style="padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);width:100%">
+      </label>
+    </div>
+    <p class="hint" id="sheet-trim-hint">Trim is for video only — leave both at 0 to send the full video. "To" must be after "From".</p>
+    <div class="sheet-row">
+      <label>Quality
+        <select id="sheet-quality">
+          <option>Full HD</option><option selected>Standard</option><option>Compressed</option>
+        </select>
+      </label>
+      <label>Audio
+        <select id="sheet-audio">
+          <option value="sound" selected>With sound</option><option value="mute">Mute audio</option>
+        </select>
+      </label>
+    </div>
+    <div class="sheet-toggle">
+      <label><input type="checkbox" id="sheet-once"> 👁️ View once</label>
+      <label><input type="checkbox" id="sheet-hd-note" disabled> <span id="sheet-size" class="hint"></span></label>
+    </div>
+    <p class="hint" id="sheet-quality-note">Full HD sends the original file unchanged. Compressed makes a smaller-MB file (720p) — good for slow net. Trim + Compressed are processed on the server; if processing fails, the original is sent instead.</p>
+    <div class="row"><button class="btn-ghost" onclick="closeVideoSheet()">Cancel</button>
+    <button class="btn-primary" onclick="confirmSendMedia()">Send ➤</button></div>
+  </div>
+</div>
+
+<!-- ============ ATTACH SHEET (+) ============ -->
+<div id="attach-sheet" class="modal hidden">
+  <div class="modal-card">
+    <h3>＋ Attach</h3>
+    <div class="row" style="justify-content:flex-start;flex-direction:column;align-items:stretch">
+      <button class="btn-primary" onclick="attachPickFile()">🖼️ Gallery — photo / video</button>
+      <button class="btn-primary" onclick="attachCamera()">🎥 Camera — record video</button>
+      <button class="btn-primary" onclick="attachLocation()">📍 Location — share my live location</button>
+      <button class="btn-primary" onclick="attachContact()">👤 Contact — share a contact</button>
+      <button class="btn-primary" onclick="attachDocument()">📄 Documents — any file</button>
+      <button class="btn-primary" onclick="attachAudio()">🎵 Audio — music / audio file</button>
+      <input type="file" id="doc-input" class="hidden" onchange="onDocPicked(event)">
+      <input type="file" id="audio-input" accept="audio/*" class="hidden" onchange="onAudioPicked(event)">
+      <label class="sound-row" style="margin-top:6px"><input type="checkbox" id="attach-once"> 👁️ Send as view-once</label>
+      <button class="btn-ghost" onclick="$('attach-sheet').classList.add('hidden')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CAMERA RECORDER ============ -->
+<div id="camera-modal" class="modal hidden">
+  <div class="modal-card">
+    <h3>🎥 Record video</h3>
+    <div class="sheet-preview"><video id="cam-preview" autoplay playsinline muted></video></div>
+    <p class="hint" id="cam-status">Camera preview. Tap Record, then Stop to send.</p>
+    <div class="row" style="justify-content:space-between">
+      <button class="btn-danger" id="cam-record-btn" onclick="toggleRecording()">● Record</button>
+      <button class="btn-ghost" onclick="closeCamera()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CALL OVERLAY ============ -->
+<div id="call-overlay" class="call-overlay hidden">
+  <div class="call-box">
+    <div id="call-status">Calling…</div>
+    <div id="call-timer"></div>
+    <div class="call-videos" id="call-videos">
+      <video id="remote-video" autoplay playsinline></video>
+      <video id="local-video" autoplay playsinline muted></video>
+    </div>
+    <div id="voice-note" class="voice-only-note hidden">🎧 Voice call — speak now, your audio is live.</div>
+    <audio id="remote-audio" autoplay playsinline></audio>
+    <div id="call-peer" class="call-peer">—</div>
+    <div class="call-buttons">
+      <button id="mute-btn" class="call-btn" onclick="toggleMute()">🔇 Mute</button>
+      <button id="cam-btn" class="call-btn" onclick="toggleCamera()">🎥 Camera</button>
+      <button id="speaker-btn" class="call-btn" onclick="toggleSpeaker()">🔊 Speaker</button>
+      <button class="call-btn end" onclick="endCall()">📵 End</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ INCOMING CALL ============ -->
+<div id="incoming-call" class="modal hidden">
+  <div class="modal-card">
+    <div class="incoming-emoji ringing">📞</div>
+    <h3 id="incoming-text">Incoming call</h3>
+    <div class="row">
+      <button class="btn-primary" onclick="acceptCall()">✅ Accept</button>
+      <button class="btn-danger" onclick="declineCall()">❌ Decline</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ GENERIC MODAL ============ -->
+<div id="modal" class="modal hidden">
+  <div class="modal-card" id="modal-card"></div>
+</div>
+
+<div id="toasts" class="toasts"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

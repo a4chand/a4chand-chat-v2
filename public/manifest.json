@@ -1,0 +1,23 @@
+{
+  "background_color": "#0f2a3d",
+  "description": "A4CHAND \u2014 chat, call and share with just a username.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "/logo.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "/logo.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "name": "A4CHAND Chat V2",
+  "short_name": "A4CHAND V2",
+  "start_url": "/",
+  "theme_color": "#0f2a3d"
+}
